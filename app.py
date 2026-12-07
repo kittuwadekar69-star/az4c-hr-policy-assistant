@@ -78,28 +78,30 @@ st.markdown(
 )
 
 # -------------------------- Handbook readiness ------------------------------
+
 try:
     handbook_text = load_handbook()
     handbook_ready = True
-    section_count = len(re.findall(r"^#{2,4}\s+\d+\.\d+\s+", handbook_text, flags=re.M))
-    load_error = ""
-except Exception as exc:
-    handbook_ready = False
-    section_count = 0
-    load_error = str(exc)
 
-c1, c2, c3 = st.columns(3)
-with c1:
-    st.markdown('<div class="metric"><div class="metric-label">Knowledge source</div><div class="metric-value">Employee handbook</div></div>', unsafe_allow_html=True)
-with c2:
-    st.markdown(f'<div class="metric"><div class="metric-label">Numbered sections</div><div class="metric-value">{section_count if handbook_ready else "Not loaded"}</div></div>', unsafe_allow_html=True)
-with c3:
-    st.markdown('<div class="metric"><div class="metric-label">Response principle</div><div class="metric-value">Evidence before answer</div></div>', unsafe_allow_html=True)
+except Exception:
+    try:
+        invitation_email = st.secrets["INVITATION_EMAIL"]
 
-if not handbook_ready:
-    st.error("The personalized handbook could not be loaded. From the project folder, run `python data/generate.py --me YOUR_INVITATION_EMAIL` and refresh this page.")
-    with st.expander("Technical detail"):
-        st.code(load_error)
+        from data.generate import make
+
+        make(invitation_email)
+        handbook_text = load_handbook()
+        handbook_ready = True
+
+    except Exception:
+        handbook_ready = False
+        handbook_text = ""
+
+section_count = (
+    len(re.findall(r"^#{2,4}\s+\d+\.\d+\s+", handbook_text, flags=re.M))
+    if handbook_ready
+    else 0
+)
 
 # -------------------------- Suggested questions ------------------------------
 st.markdown("### Start with a policy question")
